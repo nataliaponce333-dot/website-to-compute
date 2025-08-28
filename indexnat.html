@@ -1,0 +1,500 @@
+// client-side js
+// run by the browser each time your view template referencing it is loaded
+// see env for credits
+
+// --------------------------------------------------------------------------------------------
+/*
+        REFERENCE VARIABLES
+*/
+// --------------------------------------------------------------------------------------------
+
+function numberWithCommas(x) {
+    return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+var streamList = [];
+
+var albums = {
+  FEARLESS: "4Mc7WwYH41hgUWeKX25Sot", "ANTIFRAGILE":"3u0ggfmK0vjuHMNdUbtaa9", FEARLESSJPN: "4db6bVyZTtbpZjsCQGyZpl", UNFORGIVEN: "4Oz7K9DRwwGMN49i4NbVDT", BASTIONSOST: "0pjWgLVCGDd3mEJIOIqE0k", UNFORGIVENJPN: "2B11ELMAJKREkxW6Y4fclI", PerfectNight: "6Msc3BwzKZ5f5FXmKuUSu6", Dresscode: "6IDmSxLLVK1EaJtC9Y6KmV", EASY: "1YCj4PZi08G20y2ekGKY0C", CRAZY: "538vEfAgLJ6g2I8ubuOlap", CRAZYJPN:"2G4myfKwdL4C6sWYj6byB2", HOT:"3lyRrGhXCCMbt4jVO9Wur2",
+};
+
+//var albumNames = Object.keys(albums)
+var albumNames = ["FEARLESS", "ANTIFRAGILE", "FEARLESSJPN", "UNFORGIVEN", "BASTIONSOST","UNFORGIVENJPN","PerfectNight","Dresscode","EASY","CRAZY","CRAZYJPN","HOT",];
+
+var dupes = {
+  FEARLESS: [
+    "The World Is My Oyster",
+    "FEARLESS",
+    "Blue Flame",
+    "The Great Mermaid",
+    "Sour Grapes",
+  ],   ANTIFRAGILE: [
+    "The Hydra",
+    "ANTIFRAGILE",
+    "Impurities",
+    "No Celestial",
+    "Good Parts (when the quality is bad but I am)",
+  ],   FEARLESSJPN: [
+    "FEARLESS - Japanese ver.",
+    "Blue Flame - Japanese ver.",
+    "Choices",
+  ],   UNFORGIVEN: [
+    "Burn the Bridge",
+    "UNFORGIVEN (feat. Nile Rodgers)",
+    "No-Return (Into the unknown)",
+    "Eve, Psyche & The Bluebeard’s wife",
+    "FEARNOT (Between you, me and the lamppost)",
+    "Flash Forward",
+    "Fire in the belly",
+  ],   BASTIONSOST: [
+    "Guardian",
+    "Guardian (Inst.)",
+  ],
+       UNFORGIVENJPN: [
+    "UNFORGIVEN - Japanese ver.",
+    "ANTIFRAGILE - Japanese ver.",
+    "ジュエリー (Prod. imase)",
+  ],
+      PerfectNight: [
+    "Perfect Night",
+  ],
+      Dresscode: [
+    "ドレスコード (Prod. imase)",
+  ],
+      EASY: [
+    "Good Bones",
+    "EASY",
+    "Swan Song",
+    "Smart",
+    "We got so much",
+  ],
+      CRAZY: [
+    "Chasing Lightning",
+    "CRAZY",
+    "Pierrot",
+    "1-800-hot-n-fun",
+    "Crazier",
+  ],
+      CRAZYJPN: [
+    "CRAZY - Japanese ver.",
+    "EASY - Japanese ver.",
+    "Star Signs",
+  ],
+      HOT: [
+    "Born Fire",
+    "HOT",
+    "Come Over",
+    "Ash",
+    "So Cynical (Badum)",
+  ],
+};
+
+//var reqURL = 'https://t4ils.dev:4433/api/beta/albumPlayCount?albumid='
+var reqURL = "https://api.t4ils.dev/albumPlayCount?albumid=";
+var finalTotalStream = 0;
+
+// Grab location in HTML to put the following elements
+const app = document.getElementById("root");
+
+const section = document.createElement("div");
+section.setAttribute("class", "container");
+app.appendChild(section);
+
+// --------------------------------------------------------------------------------------------
+/*
+        ALBUM SPECIFIC SPOTIFY STREAM COUNTS
+*/
+// --------------------------------------------------------------------------------------------
+
+const container = document.createElement("div");
+container.setAttribute("class", "container");
+app.appendChild(container);
+
+//var aName = albumNames[0]
+albumNames.forEach((aName) => {
+  var request = new XMLHttpRequest();
+  request.open("GET", reqURL + albums[aName], false);
+
+  request.onload = function () {
+    // Begin accessing JSON data here
+    var data = JSON.parse(request.responseText);
+    if (request.status >= 200 && request.status < 400) {
+      // Set up card
+      const card = document.createElement("div");
+      card.setAttribute("class", "card");
+      container.appendChild(card);
+
+      const h1 = document.createElement("h1");
+      h1.textContent = aName;
+      card.appendChild(h1);
+
+      // Get album dupes + total count
+      const dupeList = dupes[aName];
+      var totalStream = 0;
+      var noDoubleStream = 0;
+
+      // Go through tracks + play counts
+      var trackList = [];
+      var albumData = data.data;
+      var albumDiscs = albumData.discs;
+      albumDiscs.forEach((disc) => {
+        var tracks = disc.tracks;
+        tracks.forEach((track) => {
+          trackList.push(track);
+        });
+      });
+      const table = document.createElement("table");
+      trackList.forEach((track) => {
+        var row = table.insertRow();
+
+        // check for dupe song
+        var notDupe = 0;
+        if (dupeList.includes(track.name)) {
+          notDupe = 1;
+        }
+
+        var cell = row.insertCell();
+        let text = document.createTextNode(track.name);
+        cell.appendChild(text);
+
+        var cell2 = row.insertCell();
+        totalStream += track.playcount;
+        cell2.style.textAlign = "right";
+        let text2 = document.createTextNode(numberWithCommas(track.playcount));
+        cell2.appendChild(text2);
+
+        if (notDupe) {
+          cell.style.backgroundColor = "#fbeeff";
+          cell2.style.backgroundColor = "#fbeeff";
+          noDoubleStream += track.playcount;
+          finalTotalStream += track.playcount;
+
+          streamList.push([track.name, aName, track.playcount]);
+        }
+      });
+
+      // Add total stream row
+      var row = table.insertRow();
+      var cell = row.insertCell();
+      cell.style.fontWeight = "bold";
+      let text = document.createTextNode("Total Streams:");
+      cell.appendChild(text);
+      var cell2 = row.insertCell();
+      let text2 = document.createTextNode(numberWithCommas(totalStream));
+      cell2.appendChild(text2);
+      cell2.style.textAlign = "right";
+
+      var dgrey = "#404040";
+      cell.style.backgroundColor = dgrey;
+      cell.style.color = "white";
+      cell2.style.backgroundColor = dgrey;
+      cell2.style.color = "white";
+
+      // Add no dc row
+      var row2 = table.insertRow();
+      var cell3 = row2.insertCell();
+      cell3.style.fontWeight = "bold";
+      let text3 = document.createTextNode("No Double Counting:");
+      cell3.appendChild(text3);
+      var cell4 = row2.insertCell();
+      let text4 = document.createTextNode(numberWithCommas(noDoubleStream));
+      cell4.appendChild(text4);
+      cell4.style.textAlign = "right";
+
+      cell3.style.backgroundColor = dgrey;
+      cell3.style.color = "white";
+      cell4.style.backgroundColor = dgrey;
+      cell4.style.color = "white";
+
+      // Finish
+      card.appendChild(table);
+    } else {
+      const errorMessage = document.createElement("marquee");
+      errorMessage.textContent = `Gah, it's not working!`;
+      app.appendChild(errorMessage);
+    }
+  };
+
+  request.send();
+});
+
+// --------------------------------------------------------------------------------------------
+/*
+        SINGLES SPOTIFY STREAM COUNTS
+*/
+// --------------------------------------------------------------------------------------------
+
+var singleAlbums = 
+  {
+  "Eve, Psyche & the Bluebeard’s wife (English Ver.)": "1FoKSB8Kc39zc9exXYtNu8", "Eve, Psyche & the Bluebeard’s wife (feat. UPSAHL)": "3Nu8JF8Jxcn4hVm5wrL7SB", "Eve, Psyche & the Bluebeard’s wife (Rina Sawayama Remix)": "4snDidl0spOeD55YeH3HGh", "Eve, Psyche & the Bluebeard’s wife (feat. Demi Lovato)": "2VVf6P029Bw2sRXV721xui", "Perfect Night (Remix)": "4soeaXzvqJurX5Flkh6ZD1", "Perfect Night (Holiday Remix)": "0YaaIvxu7OH0OxUSnM9WFH", "EASY (English Ver.)": "5jdhMhfZ5gdaQnLsrFgcw4", "EASY (Remixes)": "75rFaEWO9nufjSlTcg3wPS", "Smart (Remixes)": "4IqfdL14SOkeFN2c5ASmGh", "Perfect Night (for FEARNOT)": "70d4XoTl0TJ3CNSLqWdUxs",  "CRAZY (Party Remixes 1)": "6kAsgfuulBOuyYLytWX7e2",  "CRAZY (feat. PinkPantheress)": "6bZk9oecizspP2MeHIhKYL",  "CRAZY (David Guetta Remix)": "0hXnUVrrEXKKGUNGfqpdlA",  "CRAZY (Party Remixes 2)": "0Gc4wldZ77F1Mx8tn2HkJO","CRAZY (Japanese ver./Party Remixes)": "7Bz2elGAw4ZcvLxZyzJofp","HOT (English ver.)": "5fViZF1K5YS5ELyBCYpVno","HOT (LE SSERAFIM Package)": "1f5xm4vrWYjq6SXgWj9Dm5","Come Over (Remixes)": "0ki891OZvsxIuBYHn4PPLo","HOT (English ver.)(feat. JADE)": "0GjZcJIlYoNHn442Tf0hNT",
+  };
+
+
+var singleNames = Object.keys(singleAlbums)
+
+var singleDupes = 
+  {  
+  "Eve, Psyche & the Bluebeard’s wife (English Ver.)": [],
+  "Eve, Psyche & the Bluebeard’s wife (feat. UPSAHL)": [],
+  "Eve, Psyche & the Bluebeard’s wife (Rina Sawayama Remix)": [],
+  "Eve, Psyche & the Bluebeard’s wife (feat. Demi Lovato)": [],
+  "Perfect Night (Remix)": [],
+  "Perfect Night (Holiday Remix)": [],
+  "EASY (English Ver.)": [],
+  "EASY (Remixes)": ["EASY"],
+  "Smart (Remixes)": ["Smart"],
+  "Perfect Night (for FEARNOT)": ["Perfect Night"],
+  "CRAZY (Party Remixes 1)": ["CRAZY"],
+  "CRAZY (feat. PinkPantheress)": ["CRAZY"],
+  "CRAZY (David Guetta Remix)": ["CRAZY"],
+  "CRAZY (Party Remixes 2)": ["CRAZY"],
+  "CRAZY (Japanese ver./Party Remixes)": ["CRAZY - Japanese ver."],
+  "HOT (English ver.)": ["HOT"],
+  "HOT (LE SSERAFIM Package)": ["HOT"],
+  "Come Over (Remixes)": ["Come Over"],
+  "HOT (English ver.)(feat. JADE)": ["HOT"],
+  };
+
+var singleNonLSRF =
+  {  
+  "Eve, Psyche & the Bluebeard’s wife (English Ver.)": [],
+  "Eve, Psyche & the Bluebeard’s wife (feat. UPSAHL)": [],
+  "Eve, Psyche & the Bluebeard’s wife (Rina Sawayama Remix)": [],
+  "Eve, Psyche & the Bluebeard’s wife (feat. Demi Lovato)": [],
+  "Perfect Night (Remix)": [],
+  "Perfect Night (Holiday Remix)": [],
+  "EASY (English Ver.)": [],
+  "EASY (Remixes)": ["EASY"],
+  "Smart (Remixes)": ["Smart"],
+  "Perfect Night (for FEARNOT)": ["Perfect Night"],
+  "CRAZY (Party Remixes 1)": ["CRAZY"],
+  "CRAZY (feat. PinkPantheress)": ["CRAZY"],
+  "CRAZY (David Guetta Remix)": ["CRAZY"],
+  "CRAZY (Party Remixes 2)": ["CRAZY"],
+  "CRAZY (Japanese ver./Party Remixes)": ["CRAZY - Japanese ver."],
+  "HOT (English ver.)": ["HOT"],
+  "HOT (LE SSERAFIM Package)": ["HOT"],
+  "Come Over (Remixes)": ["Come Over"],
+  "HOT (English ver.)(feat. JADE)": ["HOT"],
+  }; 
+
+// Set up container
+const container2 = document.createElement("div");
+container2.setAttribute("class", "container");
+app.appendChild(container2);
+
+// Set up card
+const card2 = document.createElement("div");
+card2.setAttribute("class", "card");
+container2.appendChild(card2);
+
+const h2 = document.createElement("h1");
+h2.textContent = "Remixes";
+card2.appendChild(h2);
+
+const sTable = document.createElement("table");
+var sTotalStream = 0;
+var sNoDoubleStream = 0;
+var current = 0;
+var final = singleNames.length;
+
+var sName = singleNames[0];
+singleNames.forEach((sName) => {
+  var sRequest = new XMLHttpRequest();
+  sRequest.open("GET", reqURL + singleAlbums[sName], false);
+
+  sRequest.onload = function () {
+    // Begin accessing JSON data here
+    var sData = JSON.parse(sRequest.responseText);
+    if (sRequest.status >= 200 && sRequest.status < 400) {
+      // Get album dupes + total count
+      // Get and exclude non lsrf songs in the album
+      const singleList = singleDupes[sName];
+      const excludeList = singleNonLSRF[sName];
+      current += 1;
+
+      // Go through tracks + play counts
+      var trackList = [];
+      var albumsData = sData.data;
+      var albumsDiscs = albumsData.discs;
+      albumsDiscs.forEach((disc) => {
+        var tracks = disc.tracks;
+        tracks.forEach((track) => {
+          trackList.push(track);
+        });
+      });
+      trackList.forEach((track) => {
+        if (excludeList.includes(track.name)) {
+          return;
+        }
+        var row = sTable.insertRow();
+
+        // check for dupe song
+        var notDupe = 1;
+        if (singleList.includes(track.name)) {
+          notDupe = 0;
+        }
+
+        var cell = row.insertCell();
+        let text = document.createTextNode(track.name);
+        cell.appendChild(text);
+
+        var cell2 = row.insertCell();
+        sTotalStream += track.playcount;
+        cell2.style.textAlign = "right";
+        let text2 = document.createTextNode(numberWithCommas(track.playcount));
+        cell2.appendChild(text2);
+
+        if (notDupe) {
+          cell.style.backgroundColor = "#fbeeff";
+          cell2.style.backgroundColor = "#fbeeff";
+          sNoDoubleStream += track.playcount;
+          finalTotalStream += track.playcount;
+
+          streamList.push([track.name, " ", track.playcount]);
+        }
+      });
+
+      // Add total stream row
+      var row = sTable.insertRow();
+      var cell = row.insertCell();
+      cell.style.fontWeight = "bold";
+      let text = document.createTextNode("Total Streams:");
+      cell.appendChild(text);
+      var cell2 = row.insertCell();
+      let text2 = document.createTextNode(numberWithCommas(sTotalStream));
+      cell2.appendChild(text2);
+      cell2.style.textAlign = "right";
+
+      var dgrey = "#404040";
+      cell.style.backgroundColor = dgrey;
+      cell.style.color = "white";
+      cell2.style.backgroundColor = dgrey;
+      cell2.style.color = "white";
+
+      // Add no dc row
+      var row2 = sTable.insertRow();
+      var cell3 = row2.insertCell();
+      cell3.style.fontWeight = "bold";
+      let text3 = document.createTextNode("No Double Counting:");
+      cell3.appendChild(text3);
+      var cell4 = row2.insertCell();
+      let text4 = document.createTextNode(numberWithCommas(sNoDoubleStream));
+      cell4.appendChild(text4);
+      cell4.style.textAlign = "right";
+
+      cell3.style.backgroundColor = dgrey;
+      cell3.style.color = "white";
+      cell4.style.backgroundColor = dgrey;
+      cell4.style.color = "white";
+
+      if (current != final) {
+        row.style.display = "none";
+        row2.style.display = "none";
+      }
+    } else {
+      const errorMessage2 = document.createElement("marquee");
+      errorMessage2.textContent = `Gah, it's not working!`;
+      app.appendChild(errorMessage2);
+    }
+  };
+
+  sRequest.send();
+});
+
+// Finish
+card2.appendChild(sTable);
+
+// --------------------------------------------------------------------------------------------
+/*
+        STREAM NUMBERS SORTED
+*/
+// --------------------------------------------------------------------------------------------
+
+const container3 = document.createElement('div')
+container3.setAttribute('class', 'container')
+app.appendChild(container3)
+
+// Set up card
+const card3 = document.createElement("div");
+card3.setAttribute("class", "card");
+container3.appendChild(card3)
+container2.appendChild(card3);
+
+const h3 = document.createElement("h1");
+h3.textContent = "Most Streamed Songs > 10 M";
+card3.appendChild(h3);
+
+// Sort the array based on the second element
+streamList.sort(function (first, second) {
+return second[2] - first[2];
+});
+
+// Create ranking table
+const rTable = document.createElement("table");
+
+streamList.forEach((tName) => {
+  if (tName[2] >= 10000000) {
+  var row = rTable.insertRow();
+
+var cell = row.insertCell();
+let text = document.createTextNode(tName[0]);
+cell.appendChild(text);
+
+var cell2 = row.insertCell()
+let text2 = document.createTextNode(tName[1]);
+cell2.appendChild(text2)
+
+var cell3 = row.insertCell();
+let text3 = document.createTextNode(numberWithCommas(tName[2]));
+cell3.style.textAlign = "center";
+cell3.style.backgroundColor = "#ffffff";
+cell3.appendChild(text3);
+  }
+});
+
+card3.appendChild(rTable);
+
+// --------------------------------------------------------------------------------------------
+/*
+        FINAL SPOTIFY STREAM COUNTS
+*/
+// --------------------------------------------------------------------------------------------
+
+const card0 = document.createElement("div");
+card0.setAttribute("class", "card");
+section.appendChild(card0);
+
+const h0 = document.createElement("h2");
+h0.textContent = "LE SSERAFIM on Spotify";
+card0.appendChild(h0);
+
+const hTable = document.createElement("table");
+
+// INSTRUCTIONS ROW
+var row = hTable.insertRow();
+var cell = row.insertCell();
+let text = document.createTextNode(
+  "All streaming data updates automatically and only songs highlighted in pink are counted. If a song is missing or not in pink, it's double counted. LE SSERAFIM surpassed 4 Billion streams on APRIL 09, 2025; They are now the 2nd fastest kpop group in history to reach this milestone, doing it in 1073 days."
+);
+cell.style.textAlign = "center";
+cell.appendChild(text);
+
+// TOTALS ROW
+var row2 = hTable.insertRow(0);
+var cell2 = row2.insertCell();
+let text2 = document.createTextNode(
+  "TOTAL STREAMS: " + numberWithCommas(finalTotalStream)
+);
+cell2.style.backgroundColor = "#fbeeff";
+cell2.style.textAlign = "center";
+cell2.style.fontWeight = "bold";
+cell2.style.fontSize = "25px"
+cell2.appendChild(text2)
+
+card0.appendChild(hTable)
+
+var statdiv = document.createElement("div")
+statdiv.setAttribute("class", "invisible")
+statdiv.innerHTML = document.getElementById("myStatCounter").innerHTML
+app.appendChild(statdiv)
